@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Lost &amp; Found Detective · Autonomous AI Recovery</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Control Center">
+      <div class="sidebar-header">
+        <span class="brand-mark" aria-hidden="true">🕵️</span>
+        <div>
+          <div class="brand-name">Control Center</div>
+          <div class="brand-sub">Autonomous Agent Pipeline</div>
+        </div>
+      </div>
+
+      <section class="panel-card" aria-label="System Status">
+        <h2 class="sidebar-heading">System Readiness</h2>
+        <div id="status-list" class="status-list">
+          <div class="status-row"><span>Checking Gemini API…</span></div>
+        </div>
+      </section>
+
+      <section class="panel-card" aria-label="Matcher Tuning">
+        <h2 class="sidebar-heading">Matcher Tuning</h2>
+        <label class="range-label" for="threshold-slider">
+          <span>Match Threshold</span>
+          <strong id="threshold-value">0.75</strong>
+        </label>
+        <input id="threshold-slider" type="range" min="0.40" max="0.90" step="0.01" value="0.75" />
+        <p class="hint-text">Weighted score: 60% Semantic · 20% Time · 20% Location</p>
+        <button id="rescan-btn" type="button" class="btn btn-secondary btn-full">🔄 Re-scan Open Items</button>
+      </section>
+
+      <section class="panel-card" aria-label="Demo Controls">
+        <h2 class="sidebar-heading">Judge Demo Controls</h2>
+        <div class="btn-stack">
+          <button id="load-demo-btn" type="button" class="btn btn-primary btn-full">✨ Load Demo Scenario</button>
+          <button id="clear-demo-btn" type="button" class="btn btn-ghost btn-full">🗑️ Clear All Data</button>
+        </div>
+      </section>
+
+      <section class="panel-card" aria-label="Autonomous Pipeline">
+        <h2 class="sidebar-heading">How It Works</h2>
+        <ol class="pipeline-list">
+          <li><strong>Vision Agent</strong> inspects photo traits</li>
+          <li><strong>Embeddings</strong> index semantic meaning</li>
+          <li><strong>Matcher</strong> fuses semantic + time + geo</li>
+          <li><strong>Blind Verifier</strong> quizzes claimant (max 3 tries)</li>
+          <li><strong>Handover</strong> shares contacts privately</li>
+        </ol>
+      </section>
+    </aside>
+
+    <main class="main-content">
+      <header class="hero">
+        <div class="hero-top">
+          <div>
+            <h1>Lost &amp; Found Detective</h1>
+            <p class="hero-sub">
+              Autonomous multimodal recovery engine — matching lost &amp; found items across vision,
+              embeddings, time, and location, then verifying true ownership before handover.
+            </p>
+          </div>
+          <button id="hero-demo-btn" type="button" class="btn btn-primary">✨ Quick Demo</button>
+        </div>
+        <div class="pill-row" id="hero-pills">
+          <span class="pill">⚡ Gemini 3.8 Flash</span>
+          <span class="pill">🧭 gemini-embedding-001</span>
+          <span class="pill pill-green">🛡️ Privacy-Preserving Verifier</span>
+          <span class="pill pill-amber">🔒 3-Attempt Rate Limit</span>
+        </div>
+      </header>
+
+      <section class="kpi-grid" aria-label="Live Metrics">
+        <article class="kpi-card">
+          <span class="kpi-label">Open Reports</span>
+          <strong id="kpi-open" class="kpi-value">0</strong>
+          <span id="kpi-total" class="kpi-sub">0 total</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Pending Verifications</span>
+          <strong id="kpi-pending" class="kpi-value">0</strong>
+          <span id="kpi-matches" class="kpi-sub">0 matches</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Verified Handovers</span>
+          <strong id="kpi-verified" class="kpi-value">0</strong>
+          <span class="kpi-sub">Contacts exchanged</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Recovery Rate</span>
+          <strong id="kpi-rate" class="kpi-value">0%</strong>
+          <span id="kpi-recovered" class="kpi-sub">0 recovered</span>
+        </article>
+      </section>
+
+      <div id="flash-banner" class="flash-banner" role="status" hidden></div>
+
+      <div class="tabs-container">
+        <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Lost and Found Detective views">
+          <button type="button" role="tab" id="tab-report" aria-selected="true" focusgroupstart>📝 Report Item</button>
+          <button type="button" role="tab" id="tab-board" aria-selected="false">🗺️ Live Board &amp; Map</button>
+          <button type="button" role="tab" id="tab-verify" aria-selected="false">🛡️ Verify Ownership <span id="verify-badge" class="count-badge" hidden>0</span></button>
+          <button type="button" role="tab" id="tab-handovers" aria-selected="false">🔔 Handovers &amp; Alerts</button>
+          <button type="button" role="tab" id="tab-inspector" aria-selected="false">🧠 AI Match Inspector</button>
+        </div>
+
+        <section role="tabpanel" id="panel-report" aria-labelledby="tab-report" tabindex="0">
+          <div class="panel-inner two-col">
+            <form id="report-form" class="card form-card" novalidate>
+              <div class="segmented" role="radiogroup" aria-label="Report Type">
+                <label class="seg-option">
+                  <input type="radio" name="kind" value="lost" checked />
+                  <span>I Lost Something</span>
+                </label>
+                <label class="seg-option">
+                  <input type="radio" name="kind" value="found" />
+                  <span>I Found Something</span>
+                </label>
+              </div>
+
+              <div class="field">
+                <label for="item-title">Item Name</label>
+                <span id="title-hint" class="hint-text">Be specific (brand, model, color)</span>
+                <input
+                  id="item-title"
+                  name="title"
+                  type="text"
+                  required
+                  minlength="2"
+                  placeholder="e.g., Silver Sony WH-1000XM5 Headphones"
+                  aria-describedby="title-hint"
+                  data-error="title-error"
+                />
+                <div id="title-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Please enter at least 2 characters for the item name.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="item-desc">Detailed Description</label>
+                <span id="desc-hint" class="hint-text">Include distinctive details (stickers, serial numbers, contents) for blind verification.</span>
+                <textarea
+                  id="item-desc"
+                  name="description"
+                  rows="4"
+                  placeholder="Color, brand, contents, scratches, stickers, or accessories..."
+                  aria-describedby="desc-hint"
+                ></textarea>
+              </div>
+
+              <div class="field">
+                <label for="item-photo">Photo (Optional · Vision Agent)</label>
+                <input id="item-photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <img id="photo-preview" class="photo-preview" alt="Uploaded item preview" hidden />
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="location-preset">Location</label>
+                  <select id="location-preset" name="location_preset">
+                    <option value="MG Road Metro">MG Road Metro</option>
+                    <option value="Indiranagar 100ft Road">Indiranagar 100ft Road</option>
+                    <option value="Cubbon Park">Cubbon Park</option>
+                    <option value="Koramangala 4th Block">Koramangala 4th Block</option>
+                    <option value="Kempegowda Airport">Kempegowda Airport</option>
+                    <option value="Custom Coordinates">Custom Coordinates</option>
+                    <option value="Unknown Location">Unknown Location</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="time-offset">When did this happen?</label>
+                  <select id="time-offset" name="hours_ago">
+                    <option value="0">Just now</option>
+                    <option value="2">2 hours ago</option>
+                    <option value="6">6 hours ago</option>
+                    <option value="24">Yesterday (24h ago)</option>
+                    <option value="72">3 days ago</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="custom-coords" class="field-row" hidden>
+                <div class="field">
+                  <label for="lat-input">Latitude</label>
+                  <input id="lat-input" name="lat" type="number" step="0.00001" value="12.97160" />
+                </div>
+                <div class="field">
+                  <label for="lon-input">Longitude</label>
+                  <input id="lon-input" name="lon" type="number" step="0.00001" value="77.59460" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="contact-input">Your Email / Contact</label>
+                <span id="contact-hint" class="hint-text">Format: you@example.com (masked publicly until verified)</span>
+                <input
+                  id="contact-input"
+                  name="contact"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  aria-describedby="contact-hint"
+                  data-error="contact-error"
+                />
+                <div id="contact-error" class="error-msg">
+                  <span role="img" aria-label="Error">❌</span> Enter a valid email address in the format you@example.com.
+                </div>
+              </div>
+
+              <button id="submit-report-btn" type="submit" class="btn btn-primary btn-full">
+                🚀 Run AI Detective Pipeline
+              </button>
+            </form>
+
+            <div class="trace-column">
+              <div class="card">
+                <h2>🤖 Live Agent Trace</h2>
+                <div id="agent-trace" class="trace-body">
+                  <p class="muted">
+                    Submit a lost or found report to watch the Vision Agent, Embedding Engine,
+                    Multi-Signal Matcher, and Blind Verifier execute step-by-step.
+                  </p>
+                </div>
+              </div>
+
+              <div class="card tip-card">
+                <h3>💡 Live Pitch Tip</h3>
+                <p class="muted">
+                  With the Demo Scenario loaded, submit a <strong>Found</strong> report for
+                  <code>Sony WH-1000XM5 Headphones</code> at <strong>Indiranagar 100ft Road</strong>
+                  with a Pikachu sticker detail to trigger an instant match &amp; AI verification quiz.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section role="tabpanel" id="panel-board" aria-labelledby="tab-board" hidden>
+          <div class="panel-inner">
+            <div class="filter-bar card">
+              <div class="field">
+                <label for="filter-kind">Type</label>
+                <select id="filter-kind">
+                  <option value="all">All</option>
+                  <option value="lost">Lost</option>
+                  <option value="found">Found</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filter-status">Status</label>
+                <select id="filter-status">
+                  <option value="all">All</option>
+                  <option value="open">Open</option>
+                  <option value="recovered">Recovered</option>
+                </select>
+              </div>
+              <div class="field filter-search">
+                <label for="filter-query">Search</label>
+                <input id="filter-query" type="search" placeholder="Filter by title, description, or location..." />
+              </div>
+            </div>
+
+            <div class="card map-card">
+              <div class="map-header">
+                <h2>📍 Spatial Geo-Cluster Radar</h2>
+                <div class="pill-row">
+                  <span class="pill pill-amber">🟠 Lost (open)</span>
+                  <span class="pill pill-green">🟢 Found (open)</span>
+                  <span class="pill">🟣 Recovered</span>
+                </div>
+              </div>
+              <div id="geo-map" class="geo-map" aria-label="Lost and found spatial map"></div>
+            </div>
+
+            <div id="items-grid" class="items-grid"></div>
+          </div>
+        </section>
+
+        <section role="tabpanel" id="panel-verify" aria-labelledby="tab-verify" hidden>
+          <div class="panel-inner">
+            <div id="verify-result" class="flash-banner" role="status" hidden></div>
+            <div id="pending-matches"></div>
+            <div id="resolved-matches" class="resolved-section"></div>
+          </div>
+        </section>
+
+        <section role="tabpanel" id="panel-handovers" aria-labelledby="tab-handovers" hidden>
+          <div class="panel-inner">
+            <h2>🤝 Verified Handovers</h2>
+            <div id="handovers-list" class="handovers-list"></div>
+            <hr class="divider" />
+            <h2>🔔 Notification Dispatch Log</h2>
+            <div id="notifications-list" class="notifications-list"></div>
+          </div>
+        </section>
+
+        <section role="tabpanel" id="panel-inspector" aria-labelledby="tab-inspector" hidden>
+          <div class="panel-inner">
+            <div class="card formula-card">
+              <h2 id="inspector-heading">🧠 Multi-Signal Scoring Architecture</h2>
+              <div class="formula-box">
+                <code>Score = 0.60 × Semantic<sub>cos</sub> + 0.20 × exp(-|Δt| / 7d) + 0.20 × exp(-d<sub>km</sub> / 2)</code>
+              </div>
+              <p class="muted">Active decision threshold: <strong id="inspector-threshold">0.75</strong> (<code>MATCH_THRESHOLD</code>)</p>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="inspector-heading" class="table-wrapper card">
+              <table id="inspector-table">
+                <caption>Open Lost &amp; Found Pairwise AI Similarity Matrix</caption>
+                <thead>
+                  <tr>
+                    <th>Lost Item</th>
+                    <th>Found Item</th>
+                    <th>Semantic (60%)</th>
+                    <th>Time (20%)</th>
+                    <th>Location (20%)</th>
+                    <th>Distance</th>
+                    <th>Total Score</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="inspector-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

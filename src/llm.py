@@ -41,6 +41,20 @@ def _embed_model() -> str:
     return os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001")
 
 
+def status() -> dict:
+    """Return non-secret configuration readiness flags for the UI."""
+    load_dotenv()
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pw = os.getenv("SMTP_APP_PASSWORD", "").strip()
+    return {
+        "api_key_ready": bool(key and key != "your_key_here"),
+        "model": _model(),
+        "embed_model": _embed_model(),
+        "smtp_ready": bool(smtp_user and smtp_pw),
+    }
+
+
 def _extract_text(interaction) -> str:
     """Return text output from an Interactions API response."""
     if getattr(interaction, "output_text", None):

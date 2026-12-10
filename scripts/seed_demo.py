@@ -1,12 +1,10 @@
-"""Seeds a few text-only demo items so you can show the full loop without uploading photos."""
-import sys, time; sys.path.insert(0, ".")
-from src import db, llm, agents
-db.init()
-now = time.time()
-items = [
- ("lost", "Black backpack", "Black Wildcraft backpack with a red keychain, laptop inside", 12.9716, 77.5946, "owner@example.com", now - 3600*5),
- ("found", "Backpack near metro", "Black backpack found at MG Road metro, has a red keychain", 12.9755, 77.6068, "finder@example.com", now),
-]
-for kind, t, d, lat, lon, contact, ts in items:
-    iid = db.add_item(kind, t, d, "", None, lat, lon, contact, llm.embed(f"{t}. {d}"), ts)
-    print(kind, iid, "matches:", agents.run_workflow(iid))
+"""Seeds a rich demo scenario so you can showcase the full loop in seconds."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from src.demo import seed_demo_data
+
+if __name__ == "__main__":
+    res = seed_demo_data(reset=True)
+    print(f"Seeded {len(res['items'])} items and created matches: {res['matches']}")
